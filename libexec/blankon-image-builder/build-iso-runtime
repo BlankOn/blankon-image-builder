@@ -855,8 +855,17 @@ except (json.JSONDecodeError, KeyError, TypeError, ValueError, OSError, subproce
     sys.exit(1)' "$WORKSPACE_DIR/.build"
 }
 
+# Puts the build number into the boot splash of the copied configuration.
+stamp_splash_build_number() {
+  local splash=.build/config/bootloaders/syslinux_common/splash.svg
+  if [[ -f "$splash" ]]; then
+    sed -i 's/BUILD_NUMBER/'"$BUILD_RELEASE_ID"'/g' "$splash" || return 1
+  fi
+}
+
 build_local_image() {
   prepare_build_tree "$LOCAL_SOURCE" || exit 1
+  stamp_splash_build_number || exit 1
   local cache_key
   cd .build || exit 1
   lb clean || exit 1
@@ -927,11 +936,7 @@ build_remote_image() {
   prepare_remote_source
   prepare_build_tree "./tmp/$BUILD_RELEASE_ID" || exit 1
   local cache_key
-  cd .build || exit 1
-  if [[ -f config/bootloaders/syslinux_common/splash.svg ]]; then
-    sed -i 's/BUILD_NUMBER/'"$BUILD_RELEASE_ID"'/g' config/bootloaders/syslinux_common/splash.svg || exit 1
-  fi
-  cd .. || exit 1
+  stamp_splash_build_number || exit 1
   cache_key=$(package_cache_key) || exit 1
   cd .build || exit 1
   lb clean --purge || exit 1
